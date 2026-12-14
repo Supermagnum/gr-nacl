@@ -18,19 +18,19 @@ See `README.md` on branch **`gnuradio4`** for the GR4 block library under `gnura
 
 ### libsodium requirement
 
-gr-nacl is compiled and built against **[libsodium 1.0.22-RELEASE](https://github.com/jedisct1/libsodium/releases/tag/1.0.22-RELEASE)**. CMake enforces a minimum of 1.0.22 via `find_package(Sodium REQUIRED)` and the imported target `sodium::sodium`.
+gr-nacl requires **libsodium ≥ 1.0.22**. CMake enforces that minimum via `find_package(Sodium REQUIRED)` and the imported target `sodium::sodium`. Preferred install is the maintenance branch **[libsodium `stable`](https://github.com/jedisct1/libsodium/tree/stable)** (currently **1.0.22-stable**), which includes the [1.0.22-RELEASE](https://github.com/jedisct1/libsodium/releases/tag/1.0.22-RELEASE) APIs plus later fixes and performance work.
 
-That release adds APIs used by this project:
+That release line adds APIs used by this project:
 
 - **X-Wing KEM** — hybrid ML-KEM768 + X25519 via `crypto_kem_*()`.
 - **SHA-3** — `crypto_hash_sha3256_*()` and `crypto_hash_sha3512_*()`.
 
-Install **libsodium** 1.0.22 before building gr-nacl (run these commands in a **libsodium** source tree, not in gr-nacl — gr-nacl has no `autogen.sh`):
+Install **libsodium** 1.0.22-stable before building gr-nacl (run these commands in a **libsodium** source tree, not in gr-nacl — gr-nacl has no `autogen.sh`):
 
 ```bash
 git clone https://github.com/jedisct1/libsodium.git
 cd libsodium
-git checkout 1.0.22-RELEASE
+git checkout stable
 ./autogen.sh
 ./configure --prefix=/usr/local
 make -j"$(nproc)"
@@ -38,7 +38,7 @@ sudo make install
 sudo ldconfig    # Linux
 ```
 
-If libsodium is already installed under `/usr/local`, skip the steps above.
+If libsodium 1.0.22 or newer is already installed under `/usr/local`, skip the steps above.
 
 Verify: `pkg-config --modversion libsodium` should print `1.0.22` or later.
 
@@ -114,11 +114,11 @@ Example flowgraphs live under `examples/`. If `qa_test_vectors` or `qa_libsodium
 
 ### Build and test status
 
-Verified on **2026-06-04** (Linux 6.17, Ubuntu 24.04, CMake 3.28.3, **g++ 13.3**, GNU Radio 3.10+, **libsodium 1.0.22**):
+Re-verified on **2026-12-14** (Linux 7.0.0-44, Ubuntu 24.04, CMake 3.28.3, **g++ 13.3**, GNU Radio 3.11.0git, **libsodium 1.0.22-stable**):
 
 | Result | Detail |
 |--------|--------|
-| **Build** | `cmake --build build` — success |
+| **Build** | `cmake --build build-sodium-stable` — success |
 | **Tests** | **8/8 passed** (`ctest --output-on-failure`) |
 
 | Test | Status |
