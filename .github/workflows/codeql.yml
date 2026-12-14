@@ -9,8 +9,8 @@ on:
     - cron: '22 11 * * 4'
 
 jobs:
-  analyze:
-    name: Analyze (${{ matrix.language }})
+  analyze-cpp:
+    name: Analyze (c-cpp)
     runs-on: ubuntu-latest
     container: debian:trixie
     permissions:
@@ -18,26 +18,14 @@ jobs:
       packages: read
       actions: read
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-        - language: c-cpp
-          build-mode: manual
-        - language: python
-          build-mode: none
     steps:
     - name: Install git for checkout
       run: |
         export DEBIAN_FRONTEND=noninteractive
         apt-get update
-        apt-get install -y --no-install-recommends git ca-certificates sudo
-
-    - name: Checkout repository
-      uses: actions/checkout@v4
-
+        apt-get install -y --no-install-recommends git ca-certificates
+    - uses: actions/checkout@v4
     - name: Install build dependencies
-      if: matrix.build-mode == 'manual'
       run: |
         export DEBIAN_FRONTEND=noninteractive
         apt-get update
@@ -45,30 +33,44 @@ jobs:
           build-essential cmake pkg-config python3-dev pybind11-dev \
           libspdlog-dev libsndfile1-dev libboost-dev libboost-system-dev \
           libboost-filesystem-dev gnuradio-dev autoconf automake libtool
-
     - name: Build libsodium 1.0.22
-      if: matrix.build-mode == 'manual'
       run: |
         git clone --depth 1 --branch 1.0.22-RELEASE \
           https://github.com/jedisct1/libsodium.git /tmp/libsodium
         cd /tmp/libsodium && ./autogen.sh && ./configure --prefix=/usr/local
         make -j"$(nproc)" && make install && ldconfig
-
     - name: Initialize CodeQL
       uses: github/codeql-action/init@v3
       with:
-        languages: ${{ matrix.language }}
-        build-mode: ${{ matrix.build-mode }}
-
+        languages: c-cpp
+        build-mode: manual
     - name: Build project
-      if: matrix.build-mode == 'manual'
       run: |
         export PKG_CONFIG_PATH=/usr/local/lib/pkgconfig:${PKG_CONFIG_PATH:-}
         rm -rf build
         cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
         cmake --build build -j"$(nproc)"
-
     - name: Perform CodeQL Analysis
       uses: github/codeql-action/analyze@v3
       with:
-        category: "/language:${{matrix.language}}"
+        category: "/language:c-cpp"
+
+  analyze-python:
+    name: Analyze (python)
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      packages: read
+      actions: read
+      contents: read
+    steps:
+    - uses: actions/checkout@v4
+    - name: Initialize CodeQL
+      uses: github/codeql-action/init@v3
+      with:
+        languages: python
+        build-mode: none
+    - name: Perform CodeQL Analysis
+      uses: github/codeql-action/analyze@v3
+      with:
+        category: "/language:python"
