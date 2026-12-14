@@ -12,6 +12,7 @@ jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
+    container: debian:trixie
     permissions:
       security-events: write
       packages: read
@@ -26,15 +27,22 @@ jobs:
         - language: python
           build-mode: none
     steps:
+    - name: Install git for checkout
+      run: |
+        export DEBIAN_FRONTEND=noninteractive
+        apt-get update
+        apt-get install -y --no-install-recommends git ca-certificates sudo
+
     - name: Checkout repository
       uses: actions/checkout@v4
 
     - name: Install build dependencies
       if: matrix.build-mode == 'manual'
       run: |
-        sudo apt-get update
-        sudo apt-get install -y --no-install-recommends \
-          build-essential cmake git pkg-config python3-dev pybind11-dev \
+        export DEBIAN_FRONTEND=noninteractive
+        apt-get update
+        apt-get install -y --no-install-recommends \
+          build-essential cmake pkg-config python3-dev pybind11-dev \
           libspdlog-dev libsndfile1-dev libboost-dev libboost-system-dev \
           libboost-filesystem-dev gnuradio-dev autoconf automake libtool
 
@@ -44,7 +52,7 @@ jobs:
         git clone --depth 1 --branch 1.0.22-RELEASE \
           https://github.com/jedisct1/libsodium.git /tmp/libsodium
         cd /tmp/libsodium && ./autogen.sh && ./configure --prefix=/usr/local
-        make -j"$(nproc)" && sudo make install && sudo ldconfig
+        make -j"$(nproc)" && make install && ldconfig
 
     - name: Initialize CodeQL
       uses: github/codeql-action/init@v3
@@ -56,6 +64,7 @@ jobs:
       if: matrix.build-mode == 'manual'
       run: |
         export PKG_CONFIG_PATH=/usr/local/lib/pkgconfig:${PKG_CONFIG_PATH:-}
+        rm -rf build
         cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
         cmake --build build -j"$(nproc)"
 
